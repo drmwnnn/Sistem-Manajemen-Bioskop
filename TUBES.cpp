@@ -38,6 +38,7 @@ adrFilm findParent(ListFilm L, string idFilm) {
 bool deleteParent(ListFilm &L, string idFilm) {
     adrFilm P = L.first;
     adrFilm prev = NULL;
+
     while (P != NULL && P->info.idFilm != idFilm) {
         prev = P;
         P = P->next;
@@ -45,11 +46,13 @@ bool deleteParent(ListFilm &L, string idFilm) {
     if (P == NULL) {
         return false;
     }
+
     while (P->firstChild != NULL) {
         adrJadwal C = P->firstChild;
         P->firstChild = C->next;
         delete C;
     }
+
     if (prev == NULL) {
         L.first = P->next;
     } else {
@@ -68,7 +71,8 @@ void printParent(ListFilm L) {
     int no = 1;
     while (P != NULL) {
         cout << no << ". [" << P->info.idFilm << "] " << P->info.judul
-             << " | " << P->info.genre << " | " << P->info.durasi << " menit" << endl;
+             << " | " << P->info.genre << " | " << P->info.durasi << " menit"
+             << " | Sisa: " << P->info.sisaMinggu << " minggu" << endl;
         P = P->next;
         no++;
     }
@@ -107,6 +111,7 @@ adrJadwal findChild(adrFilm P, string idJadwal) {
 bool deleteChild(adrFilm P, string idJadwal) {
     adrJadwal C = P->firstChild;
     adrJadwal prev = NULL;
+
     while (C != NULL && C->info.idJadwal != idJadwal) {
         prev = C;
         C = C->next;
@@ -114,6 +119,7 @@ bool deleteChild(adrFilm P, string idJadwal) {
     if (C == NULL) {
         return false;
     }
+
     if (prev == NULL) {
         P->firstChild = C->next;
     } else {
@@ -144,7 +150,8 @@ void printAll(ListFilm L) {
     adrFilm P = L.first;
     while (P != NULL) {
         cout << "[" << P->info.idFilm << "] " << P->info.judul
-             << " | " << P->info.genre << " | " << P->info.durasi << " menit" << endl;
+             << " | " << P->info.genre << " | " << P->info.durasi << " menit"
+             << " | Sisa: " << P->info.sisaMinggu << " minggu" << endl;
         printChild(P);
         P = P->next;
     }
@@ -163,6 +170,7 @@ int hitungJadwal(adrFilm P) {
 adrJadwal cariJadwalTermurah(ListFilm L, adrFilm &filmPemilik) {
     adrJadwal termurah = NULL;
     filmPemilik = NULL;
+
     adrFilm P = L.first;
     while (P != NULL) {
         adrJadwal C = P->firstChild;
@@ -176,4 +184,157 @@ adrJadwal cariJadwalTermurah(ListFilm L, adrFilm &filmPemilik) {
         P = P->next;
     }
     return termurah;
+}
+
+adrJadwal cariJadwalTermahal(ListFilm L, adrFilm &filmPemilik) {
+    adrJadwal termahal = NULL;
+    filmPemilik = NULL;
+
+    adrFilm P = L.first;
+    while (P != NULL) {
+        adrJadwal C = P->firstChild;
+        while (C != NULL) {
+            if (termahal == NULL || C->info.harga > termahal->info.harga) {
+                termahal = C;
+                filmPemilik = P;
+            }
+            C = C->next;
+        }
+        P = P->next;
+    }
+    return termahal;
+}
+
+int hargaTertinggiFilm(adrFilm P) {
+    if (P == NULL || P->firstChild == NULL) {
+        return -1;
+    }
+    int maks = P->firstChild->info.harga;
+    adrJadwal C = P->firstChild->next;
+    while (C != NULL) {
+        if (C->info.harga > maks) {
+            maks = C->info.harga;
+        }
+        C = C->next;
+    }
+    return maks;
+}
+
+void urutkanFilmByJudul(ListFilm &L, bool ascending) {
+    if (L.first == NULL || L.first->next == NULL) return;
+
+    bool ditukar;
+    do {
+        ditukar = false;
+        adrFilm curr = L.first;
+        while (curr->next != NULL) {
+            bool perluTukar = ascending
+                ? (curr->info.judul > curr->next->info.judul)
+                : (curr->info.judul < curr->next->info.judul);
+
+            if (perluTukar) {
+                Film tempInfo = curr->info;
+                curr->info = curr->next->info;
+                curr->next->info = tempInfo;
+
+                adrJadwal tempChild = curr->firstChild;
+                curr->firstChild = curr->next->firstChild;
+                curr->next->firstChild = tempChild;
+
+                ditukar = true;
+            }
+            curr = curr->next;
+        }
+    } while (ditukar);
+}
+
+void urutkanFilmByHarga(ListFilm &L, bool mahalKeMurah) {
+    if (L.first == NULL || L.first->next == NULL) return;
+
+    bool ditukar;
+    do {
+        ditukar = false;
+        adrFilm curr = L.first;
+        while (curr->next != NULL) {
+            int h1 = hargaTertinggiFilm(curr);
+            int h2 = hargaTertinggiFilm(curr->next);
+
+            bool perluTukar = mahalKeMurah ? (h1 < h2) : (h1 > h2);
+            if (perluTukar) {
+                Film tempInfo = curr->info;
+                curr->info = curr->next->info;
+                curr->next->info = tempInfo;
+
+                adrJadwal tempChild = curr->firstChild;
+                curr->firstChild = curr->next->firstChild;
+                curr->next->firstChild = tempChild;
+
+                ditukar = true;
+            }
+            curr = curr->next;
+        }
+    } while (ditukar);
+}
+
+int updateMingguTayang(ListFilm &L, int &mingguAktif, int mingguInput, adrTerhapus &daftarTerhapus) {
+    int selisih = mingguInput - mingguAktif;
+    if (selisih < 0) {
+        selisih = 0;
+    }
+    mingguAktif = mingguInput;
+
+    daftarTerhapus = NULL;
+    int jumlahTerhapus = 0;
+    adrFilm P = L.first;
+    adrFilm prev = NULL;
+
+    while (P != NULL) {
+        P->info.sisaMinggu -= selisih;
+
+        if (P->info.sisaMinggu <= 0) {
+            adrFilm hapus = P;
+
+            adrTerhapus nodeBaru = new elmTerhapus;
+            nodeBaru->judul = hapus->info.judul;
+            nodeBaru->next = daftarTerhapus;
+            daftarTerhapus = nodeBaru;
+
+            if (prev == NULL) {
+                L.first = P->next;
+                P = L.first;
+            } else {
+                prev->next = P->next;
+                P = P->next;
+            }
+
+            while (hapus->firstChild != NULL) {
+                adrJadwal C = hapus->firstChild;
+                hapus->firstChild = C->next;
+                delete C;
+            }
+            delete hapus;
+            jumlahTerhapus++;
+        } else {
+            prev = P;
+            P = P->next;
+        }
+    }
+
+    return jumlahTerhapus;
+}
+
+void cetakDanHapusDaftarTerhapus(adrTerhapus &daftarTerhapus) {
+    if (daftarTerhapus == NULL) {
+        return;
+    }
+
+    cout << "Film yang terhapus:" << endl;
+    adrTerhapus curr = daftarTerhapus;
+    while (curr != NULL) {
+        cout << " - " << curr->judul << endl;
+        adrTerhapus temp = curr;
+        curr = curr->next;
+        delete temp;
+    }
+    daftarTerhapus = NULL;
 }

@@ -2,36 +2,47 @@
 #define TUBES_H_INCLUDED
 
 #include <iostream>
+#include <string>
 using namespace std;
 
 typedef struct elmJadwal *adrJadwal;
 typedef struct elmFilm *adrFilm;
+typedef struct elmTerhapus *adrTerhapus;
 
-struct Jadwal{
+struct Jadwal {
     string idJadwal;
     string studio;
     string jam;
     int harga;
 };
-struct Film{
+
+struct Film {
     string idFilm;
     string judul;
     string genre;
     int durasi;
+    int sisaMinggu; 
 };
- struct elmJadwal{
+
+struct elmJadwal {
     Jadwal info;
     adrJadwal next;
- };
- struct elmFilm{
+};
+
+struct elmFilm {
     Film info;
     adrFilm next;
     adrJadwal firstChild;
- };
- struct ListFilm{
-    adrFilm first;
- };
+};
 
+struct elmTerhapus {
+    string judul;
+    adrTerhapus next;
+};
+
+struct ListFilm {
+    adrFilm first;
+};
 
 void createList(ListFilm &L);
 
@@ -51,4 +62,12 @@ void printAll(ListFilm L);
 
 int hitungJadwal(adrFilm P);
 adrJadwal cariJadwalTermurah(ListFilm L, adrFilm &filmPemilik);
+adrJadwal cariJadwalTermahal(ListFilm L, adrFilm &filmPemilik);
+
+int hargaTertinggiFilm(adrFilm P);
+void urutkanFilmByJudul(ListFilm &L, bool ascending = true);
+void urutkanFilmByHarga(ListFilm &L, bool mahalKeMurah = true);
+int updateMingguTayang(ListFilm &L, int &mingguAktif, int mingguInput, adrTerhapus &daftarTerhapus);
+void cetakDanHapusDaftarTerhapus(adrTerhapus &daftarTerhapus);
+
 #endif // TUBES_H_INCLUDED
